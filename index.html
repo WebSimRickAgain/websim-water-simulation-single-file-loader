@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Water Simulation (Single File Loader)</title>
+  <style>
+    /* Basic reset so injected content fits the viewport */
+    html,body {height:100%;margin:0;background:#111;color:#eee;overflow:hidden;}
+    #app {height:100%;width:100%;display:flex;align-items:center;justify-content:center;}
+    /* Loading indicator */
+    .loader {font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:auto;text-align:center}
+    .loader p {margin:8px 0 0 0;opacity:.9}
+    iframe {border:0;height:100%;width:100%;}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="loader" id="loader">
+      <div style="width:48px;height:48px;border:4px solid rgba(255,255,255,.08);border-top-color:#29b6f6;border-radius:50%;margin:0 auto;animation:spin 1s linear infinite"></div>
+      <p>Loading simulation…</p>
+    </div>
+  </div>
+
+  <script>
+    // This page acts as a single-file loader: it fetches the uploaded /water-simulation.html
+    // and inlines it so the host can treat index.html as the only entry point.
+    (async function() {
+      try {
+        const res = await fetch('/water-simulation.html', {cache: "no-store"});
+        if (!res.ok) throw new Error('Failed to fetch /water-simulation.html: ' + res.status);
+        const text = await res.text();
+
+        // Parse fetched HTML and extract <head> and <body> contents
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(text, 'text/html');
+
+        // Move any <base> tags aside to avoid changing our origin. Remove them.
+        const base = doc.querySelector('base');
+        if (base) base.remove();
+
+        // Adopt styles and scripts. To ensure scripts run in correct order and resources load,
+        // we'll create an iframe and write the fetched HTML into it. This keeps isolation
+        // and makes sure relative paths inside the original file still resolve.
+        const iframe = document.createElement('iframe');
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-pointer-lock');
+        iframe.style.border = '0';
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.title = 'Water Simulation';
+        // Replace loader with iframe
+        const app = document.getElementById('app');
+        app.innerHTML = '';
+        app.appendChild(iframe);
+
+        // Write the fetched HTML into the iframe
+        iframe.addEventListener('load', () => {
+          // Optionally remove loader / show ready state
+        });
+
+        const iframeDoc = iframe.contentWindow.document;
+        // Create a base tag so relative URLs in the original file resolve correctly
+        const baseEl = iframeDoc.createElement('base');
+        baseEl.href = location.origin + '/';
+        iframeDoc.open();
+        iframeDoc.write(text);
+        iframeDoc.close();
+      } catch (err) {
+        const app = document.getElementById('app');
+        app.innerHTML = '<div style="padding:20px;color:#f88">Error loading simulation:<br>' + (err.message || err) + '</div>';
+        console.error(err);
+      }
+    })();
+
+    // small spinner animation
+    const style = document.createElement('style');
+    style.textContent = '@keyframes spin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(style);
+  </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
